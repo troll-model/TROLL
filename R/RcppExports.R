@@ -12,25 +12,18 @@
 #' @param climate_file char. Path to the climate file.
 #' @param species_file char. Path to the species file.
 #' @param day_file char. Path to the daytime file.
+#' @param pedology_file char. Path to the pedology file.
 #' @param lidar_file char. Path to the lidar file.
 #' @param forest_file char. Path to the forest file.
 #' @param output_file char. Path to the output folder.
 #'
 #' @return Void with outputs files written in the defined folder.
 #'
-#' @examples
-#' \dontrun{
-#' trollCpp(global_file = "test/test_input_global.txt",
-#'          climate_file = "test/test_input_climate.txt",
-#'          species_file = "test/test_input_species.txt",
-#'          day_file = "test/test_input_daily.txt",
-#'          lidar_file = "",
-#'          forest_file = "",
-#'          output_file = "test")
-#' }
+NULL
+
 #'
 #' @export
-trollCpp <- function(global_file, climate_file, species_file, day_file, lidar_file, forest_file, output_file) {
-    invisible(.Call(`_rcontroll_trollCpp`, global_file, climate_file, species_file, day_file, lidar_file, forest_file, output_file))
+trollCpp <- function(global_file, climate_file, species_file, day_file, pedology_file, lidar_file, forest_file, soil_file, output_file) {
+    invisible(.Call(`_rcontroll_trollCpp`, global_file, climate_file, species_file, day_file, pedology_file, lidar_file, forest_file, soil_file, output_file))
 }
 

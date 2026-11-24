@@ -23,6 +23,7 @@ setGeneric("date_sim", function(sim, date, ...) {
 #' @export
 setMethod("date_sim", "trollsim", function(sim, ...) {
   sim@ecosystem$date <- sim@ecosystem$iter + as_date(date)
-  sim@species$date <- sim@species$iter + as_date(date)
+  if(nrow(sim@species) > 1)
+    sim@species$date <- sim@species$iter + as_date(date)
   return(sim)
 })

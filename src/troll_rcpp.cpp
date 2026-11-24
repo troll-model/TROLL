@@ -28,22 +28,25 @@ int easympi_rank = 0;
 //' @param climate_file char. Path to the climate file.
 //' @param species_file char. Path to the species file.
 //' @param day_file char. Path to the daytime file.
+//' @param pedology_file char. Path to the pedology file.
 //' @param lidar_file char. Path to the lidar file.
 //' @param forest_file char. Path to the forest file.
 //' @param output_file char. Path to the output folder.
 //'
 //' @return Void with outputs files written in the defined folder.
 //'
-//' @examples
-//' \dontrun{
-//' trollCpp(global_file = "test/test_input_global.txt",
-//'          climate_file = "test/test_input_climate.txt",
-//'          species_file = "test/test_input_species.txt",
-//'          day_file = "test/test_input_daily.txt",
-//'          lidar_file = "",
-//'          forest_file = "",
-//'          output_file = "test")
-//' }
+ //' @examples
+ //' \dontrun{
+ //' trollCpp(global_file = "./test/TROLLv4_input_0310.txt",
+ //'          climate_file = "./test/dailymean_paracou2004_2005.txt",
+ //'          species_file = "./test/TROLLv4_species.txt",
+ //'          day_file = "./test/paracou2004_2005.txt",
+ //'          pedology_file = "./test/TROLLv4_soil_MIP_vG.txt",
+ //'          lidar_file = "",
+ //'          forest_file = "",
+ //'          soil_file = "",
+ //'          output_file = "test/test/test")
+ //' }
 //'
 //' @export
 // [[Rcpp::export]]
@@ -52,8 +55,10 @@ void trollCpp(
     std::string climate_file,
     std::string species_file,
     std::string day_file,
+    std::string pedology_file,
     std::string lidar_file,
     std::string forest_file,
+    std::string soil_file,
     std::string output_file
 ) {
 
@@ -65,7 +70,9 @@ void trollCpp(
   ctx.buffers.bufi_climate = &climate_file[0] ;
   ctx.buffers.bufi_species = &species_file[0] ;
   ctx.buffers.bufi_daytimevar = &day_file[0] ;
+  ctx.buffers.bufi_soil = &pedology_file[0] ;
   ctx.buffers.bufi_data = &forest_file[0] ;
+  ctx.buffers.bufi_dataSWC = &soil_file[0] ;
   ctx.buffers.bufi_pointcloud = &lidar_file[0] ;
   ctx.buffers.buf = &output_file[0] ;
   

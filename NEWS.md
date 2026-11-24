@@ -1,3 +1,15 @@
+# rcontroll 0.2.0.9024
+
+Testing rcontroll integration with Philippe refactoring #59.
+Several issues are spotted all due to errors in the refactoring:
+* pedology and soil files were lacking in troll_rcpp.cpp (fixed)
+* Rseed is not delt with (to fix)
+* The C++ code does not generate species trajectories in sumstat_species
+* Right now I fixed the R code to avoid the species output but this should be undone in the future
+* The start and stop might have been broken too. Check the differences between Isabelle'monolith
+and the one I used in rcontroll. In my postdoc pages there is a list of fix that I think are lacking
+in the refactoring of Philippe.
+
 # rcontroll 0.2.0.9023
 
 - rm rcontroll4 naming

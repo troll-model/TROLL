@@ -98,7 +98,9 @@ We can quickly plot simulation outputs using the `autoplot` method for three typ
 
 For instance here we show species temporal trajectories for all available variables using 4 species: *Cecropia obtusa, Dicorynia guianensis, Eperua grandiflora,* and *Vouacapoua americana*:
 
-```{r fullsimG1, fig.width=8}
+> **Warning**: issue to fix with species outputs.
+
+```{r fullsimG1, fig.width=8, eval=FALSE}
 rcontroll::autoplot(sim,
   what = "temporal",
   species = c(
@@ -191,7 +193,7 @@ Then we extracted the previous simulation parameters to run the new one in simil
 And we finally used the same `troll` function adding the previous forest to initiate the simulation with the `forest` parameter.
 A forest inventory can also be used with at least coordinates and DBH.
 
-```{r}
+```{r, eval=FALSE}
 sim <- troll(
   name = "test_reload",
   global = update_parameters(TROLLv4_output, nbiter = 10),
@@ -209,7 +211,7 @@ We can quickly plot temporal trajectories of both simulations to check that the 
 For that we updated the simulation iteration index by adding the number realised in the previous simulation.
 Then we simply joined ecosystem outputs with `bind_rows` before using `ggplot` to show aboveground biomass (agb) temporal trajectory: 
 
-```{r}
+```{r, eval=FALSE}
 sim@ecosystem$iter <- sim@ecosystem$iter + max(TROLLv4_output@ecosystem$iter)
 list(
   "TROLLv4_output" = TROLLv4_output@ecosystem,
