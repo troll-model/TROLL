@@ -140,7 +140,14 @@ void ReadInputGeneral(Context &ctx)
         ctx.grid.LV = 1.0 / ctx.grid.NV;
         ctx.grid.LH = 1.0 / ctx.grid.NH;
         if (ctx.time.nbout)
+        { // JChave-24-11-2026
             ctx.time.freqout = ctx.time.nbiter / ctx.time.nbout;
+            if (ctx.time.freqout < 1) // JChave-24-11-2026
+            { // more outputs requested than iterations: write field outputs at every iteration (freqout = 0 crashed in OutputField) // JChave-24-11-2026
+                cout << "nbout (" << ctx.time.nbout << ") is larger than nbiter (" << ctx.time.nbiter << "): field outputs are written at every iteration." << endl; // JChave-24-11-2026
+                ctx.time.freqout = 1; // JChave-24-11-2026
+            } // JChave-24-11-2026
+        } // JChave-24-11-2026
 
         ctx.params.kpar = ctx.params.klight * ctx.params.absorptance_leaves; // ctx.params.kpar is the ctx.params.klight factor times the absorptance of leaves
         // convert correlations to covariances
