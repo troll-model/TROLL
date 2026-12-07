@@ -1,148 +1,151 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# ----------------------------------------------------------------------------
+# TROLL regression test
+#
+# Runs the current build on a test case and compares its outputs with the
+# reference outputs stored in sanity/golden/<case>/.
+#
+#   bitwise   (default)  every output file must be byte-identical to the
+#                        reference (SHA-256 of each file). Use on the pinned
+#                        CI platform: a change meant to leave results
+#                        unchanged must pass this.
+#   tolerance            stand-level files only, numeric fields compared with
+#                        a relative tolerance (default 1e-4) and an absolute
+#                        floor (default 1e-6). Use on other platforms (macOS,
+#                        other compilers), where fused multiply-add changes
+#                        the last digits.
+#
+# Usage:  sanity/check.sh --troll PATH [--case example|stand] [--mode bitwise|tolerance]
+#                         [--rtol X] [--atol X] [--out DIR] [--update-golden] [--build-info STR]
+#
+# --update-golden rewrites sanity/golden/<case>/ from this build. Only do this
+# in a pull request that changes results on purpose, and say so in the PR.
+# ----------------------------------------------------------------------------
+set -euo pipefail
 
-# ----------------------------------------
-# Sanity Check Script for TROLL
-# ----------------------------------------
-# Folder structure (relative to this script):
-#   ../mainTROLL4.0.cpp       source code
-#   ./base_results/           reference outputs
-#   ./test_runs/              newly produced outputs
-# ----------------------------------------
+SANITY="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$SANITY/.." && pwd)"
+EX="$ROOT/example"
 
-set -e
+TROLL_EXE=""
+CASE="example"
+MODE="bitwise"
+RTOL="1e-4"
+ATOL="1e-6"
+OUT=""
+UPDATE=false
+BUILD_INFO=""
+# stand-level files compared in tolerance mode
+TOL_FILES='_(sumstats|water_balance|LAIprofile|LAIdynamics|litterfall)\.txt$'
+# reference files kept in full (for tolerance mode and for diagnosing a bitwise failure)
+KEEP_MAX_KB=128
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-BASE="./base_results"
-TEST="./test_runs"
-SKIP_RUN=false
-NITER="${1:-20}" # number of iterations from command line argument or 20 by default
+usage() { sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-# Colors
-GREEN='\033[0;32m'
-RED='\033[0;31m'
-YELLOW='\033[1;33m'
-NC='\033[0m'
-
-echo -e "${YELLOW}=== TROLL SANITY CHECK ===${NC}"
-
-if [ $SKIP_RUN == false ]; then
-
-    # ----------------------------------------
-    # Create reference if missing
-    # ----------------------------------------
-
-    if [ ! -d "$BASE" ] || [ -z "$(ls -A "$BASE")" ]; then
-      # create BASE dir if missing
-      if [ ! -d "$BASE" ]; then
-        mkdir "$BASE"
-      fi
-      echo -e "${YELLOW}Cloning TROLL main branch (the reference)...${NC}"
-      # clone TROLL main 
-      git clone --branch main --depth=1 https://github.com/troll-model/TROLL.git "$BASE"
-      # compile TROLL
-      cd "$BASE"
-      # Detect the operating system
-      OS="$(uname -s)"
-      # Set GSL_PATH and compile based on the OS
-      echo -e "${YELLOW}Compiling TROLL reference version...${NC}"
-      if [[ "$OS" == "Darwin" ]]; then
-        # macOS
-        GSL_PATH=$(brew --prefix gsl)
-        g++ -w -O3 -Wall -o TROLLv4_exe mainTROLL4.0.cpp -I "$GSL_PATH"/include -L "$GSL_PATH"/lib -lgsl -lgslcblas -lm
-      elif [[ "$OS" == "Linux" ]]; then
-        # Ubuntu/Linux
-        GSL_PREFIX=$(pkg-config --variable=prefix gsl)
-        g++ -w -O3 -Wall -o TROLLv4_exe mainTROLL4.0.cpp -I "$GSL_PREFIX"/include/gsl -L "$GSL_PREFIX"/lib/libgsl* -lgsl -lgslcblas -lm
-      else
-        echo "Unsupported operating system: $OS, TROLL compilation might not work."
-        g++ -w -O3 -Wall -o TROLLv4_exe mainTROLL4.0.cpp -lgsl -lgslcblas -lm
-      fi
-      echo -e "${GREEN}✔ TROLL reference compilation OK${NC}"
-      # reduce nomber of time iterations to $NITER
-      sed -E "s/nbiter[[:space:]]+365/nbiter ${NITER}/" ./example/global_inputs.txt > "global_inputs_nbiter${NITER}.txt"
-      
-      # run TROLL
-      echo -e "${YELLOW}Running TROLL reference version...${NC}"
-      ./TROLLv4_exe \
-        -i"./global_inputs_nbiter${NITER}.txt" \
-        -s./example/species.txt \
-        -m./example/daily_climate.txt \
-        -d./example/halfhourly_climate.txt \
-        -p./example/soil.txt -o./test
-      echo -e "${GREEN}✔ TROLL reference run complete${NC}"
-      # back to current folder
-      cd .. # reverse cd "$BASE"
-    fi
-
-    # ----------------------------------------
-    # Run model
-    # ----------------------------------------
-    echo -e "${YELLOW}Running current version...${NC}"
-
-    # create TEST dir if missing
-      if [ ! -d "$TEST" ]; then
-        mkdir "$TEST"
-      fi
-
-    # Clean test_runs output directory
-    rm -f "$TEST"/*
-
-    # reduce nomber of time iterations to $NITER
-    sed -E "s/nbiter[[:space:]]+365/nbiter ${NITER}/" "${ROOT_DIR}/example/global_inputs.txt" > "${TEST}/global_inputs_nbiter${NITER}.txt"
-
-    ./TROLL \
-    -i"${TEST}/global_inputs_nbiter${NITER}.txt" \
-    -s"${ROOT_DIR}/example/species.txt" \
-    -m"${ROOT_DIR}/example/daily_climate.txt" \
-    -d"${ROOT_DIR}/example/halfhourly_climate.txt" \
-    -p"${ROOT_DIR}/example/soil.txt" \
-    -o"${TEST}/test"
-    echo -e "${GREEN}✔ Run complete${NC}"
-
-fi
-
-wait
-
-# ----------------------------------------
-# Compare results
-# ----------------------------------------
-echo
-echo -e "${YELLOW}Comparing test_runs ↔ base_results...${NC}"
-
-fail=0
-count=0
-
-for f in $(ls -1 "$TEST"/test_*); do
-    filename=$(basename "$f")
-    suffix=${filename#*test_}
-    ref=$(find $BASE -type f -name "*$suffix" -print)
-
-    if [[ ! -f "$ref" ]]; then
-        echo -e "$filename [${RED}MISSING REF${NC}]"
-        fail=1
-        continue
-    fi
-
-    # Filtered comparison: ignore average computation time line
-    if diff -q <(grep -Ev "Average computation time" "$ref") \
-                <(grep -Ev "Average computation time" "$f") >/dev/null; then
-        echo -e "$filename [${GREEN}OK${NC}]"
-    else
-        echo -e "$filename [${RED}DIFF${NC}]"
-#        diff -u <(grep -Ev "Average computation time" "$ref") \
-#                <(grep -Ev "Average computation time" "$f")
-        fail=1
-    fi
-
-    ((count+=1))
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --troll) TROLL_EXE="$2"; shift 2 ;;
+        --case) CASE="$2"; shift 2 ;;
+        --mode) MODE="$2"; shift 2 ;;
+        --rtol) RTOL="$2"; shift 2 ;;
+        --atol) ATOL="$2"; shift 2 ;;
+        --out) OUT="$2"; shift 2 ;;
+        --update-golden) UPDATE=true; shift ;;
+        --build-info) BUILD_INFO="$2"; shift 2 ;;
+        -h|--help) usage 0 ;;
+        *) echo "Unknown option: $1"; usage 1 ;;
+    esac
 done
 
-echo "-----------------------------------"
+[ -n "$TROLL_EXE" ] && [ -x "$TROLL_EXE" ] || { echo "Give the TROLL executable with --troll PATH"; exit 2; }
+case "$MODE" in bitwise|tolerance) ;; *) echo "--mode must be bitwise or tolerance"; exit 2 ;; esac
 
-if [[ $fail -eq 0 ]]; then
-    echo -e "${GREEN}All $count files match.${NC}"
-else
-    echo -e "${RED}There were differences.${NC}"
+# --- test cases --------------------------------------------------------------
+# example : the example configuration from bare ground, 200 x 200 m, 100 days
+# stand   : an established 1 ha stand (712 trees >= 10 cm dbh, 88 t/ha AGB)
+#           restarted from an inventory, example parameters, 365 days
+case "$CASE" in
+    example) NBITER=100; SIDE=200; EXTRA=() ;;
+    stand)
+        NBITER=365; SIDE=100
+        FX="$SANITY/fixtures/stand_1ha" ;;
+    *) echo "Unknown case: $CASE (example or stand)"; exit 2 ;;
+esac
+GOLDEN="$SANITY/golden/${CASE}_n${NBITER}"
+
+[ -n "$OUT" ] || OUT="$(pwd)/sanity_runs/$CASE"
+rm -rf "$OUT"; mkdir -p "$OUT"
+
+sed -E -e "s/^nbiter[[:space:]]+[0-9]+/nbiter	$NBITER/" \
+       -e "s/^cols[[:space:]]+[0-9]+/cols	$SIDE/" \
+       -e "s/^rows[[:space:]]+[0-9]+/rows	$SIDE/" \
+       "$EX/global_inputs.txt" > "$OUT/global_inputs.txt"
+if [ "$CASE" = stand ]; then
+    gzip -dc "$FX/forest.txt.gz" > "$OUT/forest.txt"
+    EXTRA=(-f"$OUT/forest.txt" -w"$FX/SWC3D.txt")
 fi
 
-exit $fail
+echo "=== TROLL regression test: case $CASE ($NBITER days), mode $([ "$UPDATE" = true ] && echo update-golden || echo "$MODE") ==="
+mkdir -p "$OUT/run"
+"$TROLL_EXE" -i"$OUT/global_inputs.txt" -s"$EX/species.txt" -m"$EX/daily_climate.txt" \
+    -d"$EX/halfhourly_climate.txt" -p"$EX/soil.txt" ${EXTRA[@]+"${EXTRA[@]}"} \
+    -o"$OUT/run/run" > "$OUT/troll.log" 2>&1 || { echo "TROLL failed, see $OUT/troll.log"; tail -20 "$OUT/troll.log"; exit 1; }
+rm -f "$OUT/forest.txt"
+# run time is the only line expected to change between identical runs
+sed -i.bak '/Average computation time/d' "$OUT/run/run_info.txt" && rm -f "$OUT/run/run_info.txt.bak"
+
+sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+checksums() { (cd "$1" && sha *.txt | LC_ALL=C sort -k2); }
+
+if [ "$UPDATE" = true ]; then
+    rm -rf "$GOLDEN"; mkdir -p "$GOLDEN"
+    checksums "$OUT/run" > "$GOLDEN/SHA256SUMS"
+    for f in "$OUT"/run/*.txt; do
+        [ "$(wc -c < "$f")" -le $((KEEP_MAX_KB * 1024)) ] && cp "$f" "$GOLDEN/"
+    done
+    {
+        echo "Reference outputs for case $CASE ($NBITER days)"
+        echo "commit:   $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)$(git -C "$ROOT" diff --quiet HEAD -- src include 2>/dev/null || echo ' (+ uncommitted changes)')"
+        echo "date:     $(date -u +%Y-%m-%d)"
+        echo "platform: $(uname -sm)$( [ -r /etc/os-release ] && . /etc/os-release && echo ", $PRETTY_NAME")"
+        echo "build:    ${BUILD_INFO:-not given}"
+        echo "SHA256SUMS covers all $(wc -l < "$GOLDEN/SHA256SUMS" | tr -d ' ') output files; files up to $KEEP_MAX_KB KB are stored in full."
+    } > "$GOLDEN/README"
+    echo "Reference updated: ${GOLDEN#$ROOT/} ($(du -sk "$GOLDEN" | cut -f1) KB). Commit it with the change that explains it."
+    exit 0
+fi
+
+[ -f "$GOLDEN/SHA256SUMS" ] || { echo "No reference in ${GOLDEN#$ROOT/}: run with --update-golden first"; exit 2; }
+
+if [ "$MODE" = bitwise ]; then
+    checksums "$OUT/run" > "$OUT/SHA256SUMS"
+    fail=0
+    while read -r h name; do
+        new=$(awk -v n="$name" '$2 == n {print $1}' "$OUT/SHA256SUMS")
+        if [ -z "$new" ]; then echo "$name [MISSING]"; fail=$((fail + 1))
+        elif [ "$new" != "$h" ]; then echo "$name [DIFF]"; fail=$((fail + 1))
+        fi
+    done < "$GOLDEN/SHA256SUMS"
+    while read -r h name; do
+        grep -q " $name\$" "$GOLDEN/SHA256SUMS" || { echo "$name [NEW: not in reference]"; fail=$((fail + 1)); }
+    done < "$OUT/SHA256SUMS"
+    total=$(wc -l < "$GOLDEN/SHA256SUMS" | tr -d ' ')
+    echo "-----------------------------------"
+    if [ $fail -eq 0 ]; then
+        echo "All $total files are identical to the reference."
+        exit 0
+    fi
+    echo "$fail of $total files differ from the reference (bitwise)."
+    echo
+    echo "Size of the differences in the stand-level files:"
+    python3 "$SANITY/compare.py" "$GOLDEN" "$OUT/run" --reference-only --include "$TOL_FILES" \
+        --rtol "$RTOL" --atol "$ATOL" --max-report 2 || true
+    echo
+    echo "If this change is meant to alter results, regenerate the reference (make golden) and say so in the PR."
+    echo "On a platform other than the CI one (e.g. macOS), use: make check-tolerance"
+    exit 1
+fi
+
+# tolerance mode
+python3 "$SANITY/compare.py" "$GOLDEN" "$OUT/run" --reference-only --include "$TOL_FILES" \
+    --rtol "$RTOL" --atol "$ATOL"

@@ -1,0 +1,6 @@
+Reference outputs for case example (100 days)
+commit:   5e410cb
+date:     2026-11-25
+platform: Linux x86_64, Ubuntu 24.04.5 LTS
+build:    GNU 13.3.0, Release
+SHA256SUMS covers all 41 output files; files up to 128 KB are stored in full.

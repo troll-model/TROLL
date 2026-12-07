@@ -1,8 +1,11 @@
 # Ignore everything ...
 *
-*/
-# ... but these files.
+# ... but these files and folders.
 !.gitignore
 !check.sh
+!compare.py
 !README.md
-
+!fixtures/
+!fixtures/**
+!golden/
+!golden/**
