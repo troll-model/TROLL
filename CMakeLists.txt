@@ -17,7 +17,6 @@ MESSAGE(STATUS "   - version ${GSL_VERSION}")
 MESSAGE(STATUS "   - included files located in ${GSL_INCLUDE_DIRS}")
 
 
-add_compile_options(-w)
 add_executable(${PROJECT_NAME}
     src/troll.cpp
     src/species.cpp
@@ -39,6 +38,17 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE -O3 -Wall)
+
+# Compiler warnings. -Wall is always on; these options make warnings fatal (used in CI) or add stricter ones.
+# Usage: cmake -S . -B build -DTROLL_WARNINGS_AS_ERRORS=ON
+option(TROLL_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+if(TROLL_WARNINGS_AS_ERRORS)
+    target_compile_options(${PROJECT_NAME} PRIVATE -Werror)
+endif()
+option(TROLL_EXTRA_WARNINGS "Enable stricter, advisory warnings (-Wextra -Wshadow -Wconversion)" OFF)
+if(TROLL_EXTRA_WARNINGS)
+    target_compile_options(${PROJECT_NAME} PRIVATE -Wextra -Wshadow -Wconversion)
+endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE GSL::gsl GSL::gslcblas)
 
 # Optional: build with AddressSanitizer and UndefinedBehaviorSanitizer to detect memory errors and leaks

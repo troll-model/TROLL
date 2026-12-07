@@ -237,7 +237,6 @@ void ReadInputSpecies(Context &ctx)
         istringstream firstlinestream(line);
         string parameter_name;
         vector<int> parameter_index;
-        int nb_parameters_fromfile = 0;
 
         while (firstlinestream >> parameter_name)
         {
@@ -247,7 +246,6 @@ void ReadInputSpecies(Context &ctx)
                 if (parameter_name == parameter_names[i])
                 {
                     index = i;
-                    nb_parameters_fromfile++;
                 }
             }
             if (index == -1)
