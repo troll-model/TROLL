@@ -577,7 +577,7 @@ void ReadInputInventory(Context &ctx)
 
         string parameter_name;
         vector<int> parameter_index;
-        int nb_parameters_fromfile = 0;
+        [[maybe_unused]] int nb_parameters_fromfile = 0; // counted, not used yet
 
         int flag_col = 1, flag_row = 1, flag_dbh = 1, flag_species = 1;
         while (firstlinestream >> parameter_name)

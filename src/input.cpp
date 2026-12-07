@@ -237,7 +237,7 @@ void ReadInputSpecies(Context &ctx)
         istringstream firstlinestream(line);
         string parameter_name;
         vector<int> parameter_index;
-        int nb_parameters_fromfile = 0;
+        [[maybe_unused]] int nb_parameters_fromfile = 0; // counted, not used yet
 
         while (firstlinestream >> parameter_name)
         {
