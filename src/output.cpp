@@ -80,11 +80,13 @@ void Average(Context &ctx)
     cout.setf(ios::fixed, ios::floatfield);
     cout.precision(2);
 
+    // Lambda function that computes percentage of trees that died in a size class; 0 when the class is empty (avoids printing -nan)
+    auto PercentDead = [inbhectares](int nbdead, float nbtrees_per_ha) { return (nbtrees_per_ha > 0.0f) ? 100.0 * nbdead * inbhectares / nbtrees_per_ha : 0.0; };
 #ifdef WATER
-    cout << ctx.time.iter << "\tTrees (1/ha): " << sum1 << " | " << sum10 << " | " << sum30 << " *** nbdead (%): " << 100.0 * ctx.diag.nbdead_n1 * inbhectares / sum1 << " | " << 100.0 * ctx.diag.nbdead_n10 * inbhectares / sum10 << " | " << 100.0 * ctx.diag.nbdead_n30 * inbhectares / sum30 << " *** AGB (t/ha): " << round(agb / 1000.0) << " GPP (MgC/ha/yr) " << gpp * ctx.time.iterperyear << " NPP " << npp * ctx.time.iterperyear << " litterfall (Mg/ha/yr) " << litterfall * ctx.time.iterperyear << " *** ctx.soil.Transpiration (mm): ";
+    cout << ctx.time.iter << "\tTrees (1/ha): " << sum1 << " | " << sum10 << " | " << sum30 << " *** nbdead (%): " << PercentDead(ctx.diag.nbdead_n1, sum1) << " | " << PercentDead(ctx.diag.nbdead_n10, sum10) << " | " << PercentDead(ctx.diag.nbdead_n30, sum30) << " *** AGB (t/ha): " << round(agb / 1000.0) << " GPP (MgC/ha/yr) " << gpp * ctx.time.iterperyear << " NPP " << npp * ctx.time.iterperyear << " litterfall (Mg/ha/yr) " << litterfall * ctx.time.iterperyear << " *** ctx.soil.Transpiration (mm): ";
 #else
 
-    cout << ctx.time.iter << "\tTrees (1/ha): " << sum1 << " | " << sum10 << " | " << sum30 << " *** nbdead (%): " << 100.0 * ctx.diag.nbdead_n1 * inbhectares / sum1 << " | " << 100.0 * ctx.diag.nbdead_n10 * inbhectares / sum10 << " | " << 100.0 * ctx.diag.nbdead_n30 * inbhectares / sum30 << " *** AGB (t/ha): " << round(agb / 1000.0) << " GPP (MgC/ha/yr) " << gpp * ctx.time.iterperyear << " NPP " << npp * ctx.time.iterperyear << " litterfall (Mg/ha/yr) " << litterfall * ctx.time.iterperyear << endl;
+    cout << ctx.time.iter << "\tTrees (1/ha): " << sum1 << " | " << sum10 << " | " << sum30 << " *** nbdead (%): " << PercentDead(ctx.diag.nbdead_n1, sum1) << " | " << PercentDead(ctx.diag.nbdead_n10, sum10) << " | " << PercentDead(ctx.diag.nbdead_n30, sum30) << " *** AGB (t/ha): " << round(agb / 1000.0) << " GPP (MgC/ha/yr) " << gpp * ctx.time.iterperyear << " NPP " << npp * ctx.time.iterperyear << " litterfall (Mg/ha/yr) " << litterfall * ctx.time.iterperyear << endl;
 #endif
 
     if (ctx.opt._OUTPUT_extended)
@@ -3281,7 +3283,7 @@ void OutputCrownSliced(Context &ctx, int height, int site, int row_slice, vector
     if (row_current == row_slice && col_current >= ctx.crown.mincol_visual && col_current < ctx.crown.maxcol_visual)
     {
         ctx.out.output_visual[1] << ctx.time.iter << "\t" << row_current << "\t" << col_current << "\t" << height;
-        for (int i = 0; i < output_statistics.size(); i++)
+        for (size_t i = 0; i < output_statistics.size(); i++)
         {
             ctx.out.output_visual[1] << "\t" << output_statistics[i];
         } // we only output tree parts that fall in the current slice extent
