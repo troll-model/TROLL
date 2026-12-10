@@ -42,7 +42,7 @@ jobs:
     # Advisory until the tolerance has been confirmed on real Apple hardware:
     # a failure here shows in the log but does not block the PR.
     name: Regression tests (tolerance, macOS)
-    runs-on: macos-14
+    runs-on: macos-15
     continue-on-error: true
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.regenerate) }}
     steps:
