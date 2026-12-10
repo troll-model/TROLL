@@ -18,7 +18,7 @@ jobs:
     name: Regression tests (bitwise, ubuntu-24.04)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake libgsl-dev
       - name: Build
@@ -28,7 +28,7 @@ jobs:
         run: cmake --build build --target golden
       - name: Upload regenerated references
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.regenerate }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: golden-ubuntu-24.04
           path: sanity/golden
@@ -46,7 +46,7 @@ jobs:
     continue-on-error: true
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.regenerate) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: brew install gsl
       - name: Build
