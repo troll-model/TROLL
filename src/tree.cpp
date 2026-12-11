@@ -613,8 +613,9 @@ int Tree::BirthFromInventory(Context &ctx, int site, vector<string> &parameter_n
         parameter_value = GetParameter(parameter_name, parameter_names, parameter_values);
         SetParameter(parameter_name, parameter_value, t_litter, 0.0f, 100000.0f, -1.0f, quiet);
 
-        float crown_area = PI * t_CR * t_CR;
-        float crown_area_nogaps = GetCrownAreaFilled(crown_area, t_fraction_filled);
+        // Only needed by the commented-out block below:
+        // float crown_area = PI * t_CR * t_CR;
+        // float crown_area_nogaps = GetCrownAreaFilled(crown_area, t_fraction_filled);
 
         /* if(t_LAmax >= 0.0 && t_LA >= 0.0 && t_youngLA >= 0.0 && t_matureLA >= 0.0 && t_oldLA >= 0.0 && t_litter >= 0.0){
             // there could be more consistency checks here (e.g. t_youngLA + t_matureLA + t_oldLA should be approximately t_LA)

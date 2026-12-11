@@ -17,7 +17,6 @@ MESSAGE(STATUS "   - version ${GSL_VERSION}")
 MESSAGE(STATUS "   - included files located in ${GSL_INCLUDE_DIRS}")
 
 
-add_compile_options(-w)
 add_executable(${PROJECT_NAME}
     src/troll.cpp
     src/species.cpp
@@ -39,6 +38,17 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE -O3 -Wall)
+
+# Compiler warnings. -Wall is always on; these options make warnings fatal (used in CI) or add stricter ones.
+# Usage: cmake -S . -B build -DTROLL_WARNINGS_AS_ERRORS=ON
+option(TROLL_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+if(TROLL_WARNINGS_AS_ERRORS)
+    target_compile_options(${PROJECT_NAME} PRIVATE -Werror)
+endif()
+option(TROLL_EXTRA_WARNINGS "Enable stricter, advisory warnings (-Wextra -Wshadow -Wconversion)" OFF)
+if(TROLL_EXTRA_WARNINGS)
+    target_compile_options(${PROJECT_NAME} PRIVATE -Wextra -Wshadow -Wconversion)
+endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE GSL::gsl GSL::gslcblas)
 
 # Optional: build with AddressSanitizer and UndefinedBehaviorSanitizer to detect memory errors and leaks
@@ -49,24 +59,42 @@ if(TROLL_SANITIZE)
     target_link_libraries(${PROJECT_NAME} PRIVATE -fsanitize=address,undefined)
 endif()
 
-# --- Test target ---
-# check.sh $1 = nombre de pas de temps, défaut 20 dans le script
-foreach(n 10 100 1000 10000)
-    add_custom_target(sanity${n}
-        COMMAND ${CMAKE_SOURCE_DIR}/sanity/check.sh ${n}
-        COMMENT "Running sanity check — ${n} iterations (bit-by-bit comparison)"
-        DEPENDS ${PROJECT_NAME}
-    )
+# --- Regression tests (see sanity/README.md) ---
+# make check            example + stand, bitwise against sanity/golden (the CI test)
+# make check-example    example from bare ground, 100 days, bitwise
+# make check-stand      established 1 ha stand, 365 days, bitwise
+# make check-tolerance  both cases, stand-level files, rtol 1e-4 / atol 1e-6 (macOS, other compilers)
+# make golden           regenerate sanity/golden from this build (only in PRs that change results on purpose)
+set(TROLL_CHECK ${CMAKE_SOURCE_DIR}/sanity/check.sh --troll $<TARGET_FILE:${PROJECT_NAME}>)
+set(TROLL_BUILD_INFO "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}, ${CMAKE_BUILD_TYPE}")
+foreach(c example stand)
+    add_custom_target(check-${c}
+        COMMAND ${TROLL_CHECK} --case ${c}
+        DEPENDS ${PROJECT_NAME} USES_TERMINAL
+        COMMENT "Regression test, case ${c} (bitwise)")
 endforeach()
-
-# Make 'test' depend on 'sanity' with 100 iterations (and any other tests in the future)
-add_custom_target(test DEPENDS sanity100)
+add_custom_target(check
+    COMMAND ${TROLL_CHECK} --case example
+    COMMAND ${TROLL_CHECK} --case stand
+    DEPENDS ${PROJECT_NAME} USES_TERMINAL
+    COMMENT "Regression tests (bitwise)")
+add_custom_target(check-tolerance
+    COMMAND ${TROLL_CHECK} --case example --mode tolerance
+    COMMAND ${TROLL_CHECK} --case stand --mode tolerance
+    DEPENDS ${PROJECT_NAME} USES_TERMINAL
+    COMMENT "Regression tests (tolerance on stand-level outputs)")
+add_custom_target(golden
+    COMMAND ${TROLL_CHECK} --case example --update-golden --build-info "${TROLL_BUILD_INFO}"
+    COMMAND ${TROLL_CHECK} --case stand --update-golden --build-info "${TROLL_BUILD_INFO}"
+    DEPENDS ${PROJECT_NAME} USES_TERMINAL
+    COMMENT "Regenerating the regression references in sanity/golden")
+# kept for existing habits: 'make test' runs the CI test
+add_custom_target(test DEPENDS check)
 
 # --- Clean target ---
 set_property(DIRECTORY APPEND PROPERTY
     ADDITIONAL_CLEAN_FILES
-        "${CMAKE_BINARY_DIR}/base_results"
-        "${CMAKE_BINARY_DIR}/test_runs"
+        "${CMAKE_BINARY_DIR}/sanity_runs"
 )
 
 # --- API documentation (Doxygen) ---

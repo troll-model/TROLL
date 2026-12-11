@@ -366,9 +366,12 @@ void UpdateSeeds(Context &ctx)
     if (ctx.time.iter % ctx.time.iterperyear == 0)
     {
         // acceleration, using the multinomial distribution
-        int ha = ctx.grid.sites / 10000;
-        gsl_ran_multinomial(ctx.rng.gslrand, ctx.grid.sites, ctx.params.Cseedrain * ha, ctx.species.p_seed, ctx.species.n_seed);
-        cout << ctx.grid.sites << " Seedrain: " << ctx.params.Cseedrain * ha << endl;
+        // Cseedrain is a number of seeds per hectare: scale it by the plot area, which need not be a whole number of
+        // hectares (the former integer division gave no seed rain below 1 ha, and truncated e.g. 1.5 ha to 1 ha)
+        float area_ha = float(ctx.grid.sites) * ctx.grid.NH * ctx.grid.NH / 10000.0f;
+        float seedrain = ctx.params.Cseedrain * area_ha;
+        gsl_ran_multinomial(ctx.rng.gslrand, ctx.grid.sites, (unsigned int)(seedrain + 0.5f), ctx.species.p_seed, ctx.species.n_seed);
+        cout << ctx.grid.sites << " Seedrain: " << seedrain << endl;
         int seedsadded = 0;
         for (int s = 0; s < ctx.grid.sites; s++)
         {

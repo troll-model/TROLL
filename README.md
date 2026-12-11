@@ -35,14 +35,15 @@ make
 ### Tests
 
 ```bash
-cd build/
-make sanity10      # 10 days from bare ground, against reference outputs
-make sanity100     # 100 days from bare ground, similar to sanity10
-make sanity1000    # 1000 days, similar to sanity10
-make sanity10000   # 10000 days, similar to sanity10
-make test          # triggers sanity100
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+cd build
+make check            # both cases, bitwise (same as make test)
+make check-example    # one case
+make check-stand
+make check-tolerance  # on macOS / other compilers
 ```
-The regression checks compare against reference outputs computed from `main` branch. On Linux x86-64 with GCC 13, results reproduce them bit for bit.
+These tests check that a change meant to leave results unchanged (refactoring, clean-up, build changes) really does, and make every change of results visible and deliberate.
 
 ### Documentation
 
@@ -60,8 +61,6 @@ The following command line can be used to run the code:
 ```
 
 Optional arguments: `-f<file>` and `-w<file>` initialise the forest and soil water from an inventory (e.g. the `_final_pattern.txt` and `_final_SWC3D.txt` outputs of a previous run), `-n<index>` sets the run index used in output file names, and `-r<seed>` (or `--seed=<seed>`) sets the random seed. Without `-r`, the seed is 1 if `_NONRANDOM` is 1 in the global inputs and time-based otherwise. The seed actually used is written to the `_info.txt` output so every run can be reproduced.
-
-TROLL uses all available cores by default; set `OMP_NUM_THREADS` to choose the number of threads (e.g. `OMP_NUM_THREADS=1` when running many simulations side by side). Outputs are bit-identical whatever the number of threads. The reported "computation time" is wall-clock time spent in the simulation loop.
 
 ## Alternative
 
