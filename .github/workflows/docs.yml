@@ -34,9 +34,15 @@ jobs:
         run: cmake --build build --target docs-check
 
       - name: Upload HTML documentation
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v7
         with:
           name: troll-api-docs-${{ matrix.doxygen }}
           path: build/docs/html
+
+      - name: Upload Doxygen warnings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: doxygen-warnings-${{ matrix.doxygen }}
           path: build/docs/doxygen-warnings.txt
