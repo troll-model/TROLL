@@ -34,13 +34,13 @@ make
 
 ### Tests
 
+Details in [sanity/README.md](sanity/README.md)
+
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
 cd build
 make check            # both cases, bitwise (same as make test)
-make check-example    # one case
-make check-stand
+make check-example    # 100 days from bare ground
+make check-stand      # 100 days from 1 ha stand restarted from an inventory
 make check-tolerance  # on macOS / other compilers
 ```
 These tests check that a change meant to leave results unchanged (refactoring, clean-up, build changes) really does, and make every change of results visible and deliberate.
@@ -82,4 +82,5 @@ Please use issues for any question regarding TROLL.
 * Isabelle Maréchaux, INRAE, isabelle.marechaux@inrae.fr
 * Fabian Fischer, TUM, f.j.fischer@tum.de
 * Sylvain Schmitt, CIRAD, sylvain.schmitt@cirad.fr
+* Philippe Verley, IRD, philippe.verley@ird.fr
 

@@ -12,7 +12,7 @@ jobs:
         # the Ubuntu package (older) and a current release: newer Doxygen versions check more
         doxygen: [system, "1.14.0"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: sudo apt-get install -y cmake libgsl-dev doxygen
@@ -35,7 +35,7 @@ jobs:
 
       - name: Upload HTML documentation
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: troll-api-docs-${{ matrix.doxygen }}
           path: build/docs/html
