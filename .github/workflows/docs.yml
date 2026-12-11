@@ -9,8 +9,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # the Ubuntu package (older) and a current release: newer Doxygen versions check more
-        doxygen: [system, "1.14.0"]
+        # the Ubuntu package (older) and the latest release: newer Doxygen versions check more
+        # (bump the pinned version whenever a new Doxygen release comes out)
+        doxygen: [system, "1.18.0"]
     steps:
       - uses: actions/checkout@v7
 

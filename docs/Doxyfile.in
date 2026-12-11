@@ -15,6 +15,7 @@ INPUT                  = "@CMAKE_SOURCE_DIR@/README.md" \
 USE_MDFILE_AS_MAINPAGE = "@CMAKE_SOURCE_DIR@/README.md"
 FILE_PATTERNS          = *.hpp *.cpp *.md
 RECURSIVE              = YES
+IMPLICIT_DIR_DOCS      = NO
 STRIP_FROM_PATH        = "@CMAKE_SOURCE_DIR@"
 EXTRACT_ALL            = NO
 EXTRACT_PRIVATE        = YES
