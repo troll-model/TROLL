@@ -2,9 +2,10 @@
 
 [![DOI](https://zenodo.org/badge/49142579.svg)](https://doi.org/10.5281/zenodo.14013146)
 
-TROLL 4.0 is an individual- and trait-based model of forest dynamics. A full description of the model and discussion of the underlying modelling choices can be found in the following manuscript:
+TROLL 4.0 is an individual- and trait-based model of forest dynamics. The model and its evaluation are described in two companion papers in Geoscientific Model Development:
 
-“Maréchaux, I., Fischer, F. J., Schmitt, S., & Chave, J. (2025). TROLL 4.0: representing water and carbon fluxes, leaf phenology, and intraspecific trait variation in a mixed-species individual-based forest dynamics model–Part 1: Model description. Geoscientific Model Development, 18(16), 5143-5204”.
+- Maréchaux I., Fischer F.J., Schmitt S., Chave J. (2025). TROLL 4.0: representing water and carbon fluxes, leaf phenology, and intraspecific trait variation in a mixed-species individual-based forest dynamics model – Part 1: Model description. *Geosci. Model Dev.*, 18, 5143–5204. https://doi.org/10.5194/gmd-18-5143-2025
+- Schmitt S., Fischer F.J., *et al.* (2025). TROLL 4.0 … – Part 2: Model evaluation for two Amazonian sites. *Geosci. Model Dev.*, 18, 5205–5243. https://doi.org/10.5194/gmd-18-5205-2025
 
 ## Installation
 
@@ -31,6 +32,24 @@ cmake ..
 make
 ```
 
+### Tests
+
+Details in [sanity/README.md](sanity/README.md)
+
+```bash
+cd build
+make check            # both cases, bitwise (same as make test)
+make check-example    # 100 days from bare ground
+make check-stand      # 100 days from 1 ha stand restarted from an inventory
+make check-tolerance  # on macOS / other compilers
+```
+These tests check that a change meant to leave results unchanged (refactoring, clean-up, build changes) really does, and make every change of results visible and deliberate.
+
+### Documentation
+
+- [docs/outputs.md](docs/outputs.md): every output file, its columns and units.
+- API documentation: `make docs` generates it in `build/docs/html` (requires Doxygen); `make docs-check` also reports coverage and fails on documentation errors.
+
 ## Get started
 
 The code of TROLL 4.0 is written in C++ and requires five input files to run a simulation: (i) global parameters (global_inputs), (ii) species parameters (species), (iii) soil characteristics (soil), and finally, meteorological drivers varying at (iv) half-hour (halfhourly_climate) and (v) daily step (daily_climate).
@@ -38,8 +57,10 @@ The code of TROLL 4.0 is written in C++ and requires five input files to run a s
 The following command line can be used to run the code:
 
 ```bash
-./TROLLv4_exe -i./example/global_inputs.txt -s./example/species.txt -m./example/daily_climate.txt -d./example/halfhourly_climate.txt -p./example/soil.txt -o./TROLLv4_test
+./build/TROLL -i./example/global_inputs.txt -s./example/species.txt -m./example/daily_climate.txt -d./example/halfhourly_climate.txt -p./example/soil.txt -o./TROLLv4_test
 ```
+
+Optional arguments: `-f<file>` and `-w<file>` initialise the forest and soil water from an inventory (e.g. the `_final_pattern.txt` and `_final_SWC3D.txt` outputs of a previous run), `-n<index>` sets the run index used in output file names, and `-r<seed>` (or `--seed=<seed>`) sets the random seed. Without `-r`, the seed is 1 if `_NONRANDOM` is 1 in the global inputs and time-based otherwise. The seed actually used is written to the `_info.txt` output so every run can be reproduced.
 
 ## Alternative
 
@@ -61,4 +82,5 @@ Please use issues for any question regarding TROLL.
 * Isabelle Maréchaux, INRAE, isabelle.marechaux@inrae.fr
 * Fabian Fischer, TUM, f.j.fischer@tum.de
 * Sylvain Schmitt, CIRAD, sylvain.schmitt@cirad.fr
+* Philippe Verley, IRD, philippe.verley@ird.fr
 
