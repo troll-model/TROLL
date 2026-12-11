@@ -1,29 +1,55 @@
 name: Test
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      regenerate:
+        description: "Regenerate the references on the CI runner and upload them as an artifact"
+        type: boolean
+        default: false
 
 jobs:
-  test:
-    if: false  # job not executed (sanity check broken by bugfix #61)
-    name: Run sanity checks
-    runs-on: ubuntu-latest
+  bitwise:
+    # Pinned runner: the references in sanity/golden must match it bit for bit.
+    # Do not change to ubuntu-latest; when the runner image is changed on purpose,
+    # regenerate the references (workflow_dispatch with 'regenerate').
+    name: Regression tests (bitwise, ubuntu-24.04)
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Cache sanity base results
-        uses: actions/cache@v4
-        id: cache-base-results
-        with:
-          path: sanity/base_results
-          key: ${{ runner.os }}-sanity-base-results-${{ hashFiles('sanity/check.sh') }}
-          # Restore from cache if the check.sh script hasn't changed
-
+      - uses: actions/checkout@v7
       - name: Install dependencies
-        run: sudo apt install -y cmake libgsl-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake libgsl-dev
+      - name: Build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+      - name: Regenerate references
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.regenerate }}
+        run: cmake --build build --target golden
+      - name: Upload regenerated references
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.regenerate }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-ubuntu-24.04
+          path: sanity/golden
+      - name: Compare with references
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.regenerate) }}
+        run: cmake --build build --target check
 
-      - name: Configure project
-        run: cmake -B build
-
-      - name: Run sanity checks
-        run: cmake --build build --target test
+  tolerance:
+    # Apple Silicon uses fused multiply-add, so outputs differ in the last digits
+    # (up to ~5e-5 relative on the stand case, measured with an x86 FMA build).
+    # Advisory until the tolerance has been confirmed on real Apple hardware:
+    # a failure here shows in the log but does not block the PR.
+    name: Regression tests (tolerance, macOS)
+    runs-on: macos-15
+    continue-on-error: true
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.regenerate) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: brew install gsl
+      - name: Build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+      - name: Compare with references (rtol 1e-4, atol 1e-6, stand-level files)
+        run: cmake --build build --target check-tolerance

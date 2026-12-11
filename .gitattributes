@@ -1,0 +1,4 @@
+# Regression references and fixtures are compared byte for byte: never convert line endings
+sanity/golden/** -text
+sanity/fixtures/** -text
+*.gz binary

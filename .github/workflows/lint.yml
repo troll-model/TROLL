@@ -6,7 +6,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: |
@@ -26,7 +26,7 @@ jobs:
           cat cppcheck_output.txt  # Print to logs for immediate visibility
 
       - name: Upload lint outputs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()  # Upload even if previous steps fail
         with:
           name: lint-outputs
