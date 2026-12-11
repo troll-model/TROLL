@@ -39,3 +39,4 @@ jobs:
         with:
           name: troll-api-docs-${{ matrix.doxygen }}
           path: build/docs/html
+          path: build/docs/doxygen-warnings.txt
