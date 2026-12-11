@@ -34,7 +34,7 @@ make
 
 ### Tests
 
-Details in [sanity/README.md](sanity/README.md)
+Details in [sanity/README.md](./sanity/README.md)
 
 ```bash
 cd build
@@ -47,7 +47,7 @@ These tests check that a change meant to leave results unchanged (refactoring, c
 
 ### Documentation
 
-- [docs/outputs.md](docs/outputs.md): every output file, its columns and units.
+- [docs/outputs.md](./docs/outputs.md): every output file, its columns and units.
 - API documentation: `make docs` generates it in `build/docs/html` (requires Doxygen); `make docs-check` also reports coverage and fails on documentation errors.
 
 ## Get started

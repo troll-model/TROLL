@@ -2,12 +2,6 @@
 #include "constants.hpp"
 #include "context.hpp"
 
-// Percentage num/den*100, or 0 when den is 0 (avoids printing "-nan" when a size class is empty)
-static double PercentOrZero(double num, double den)
-{
-    return den > 0.0 ? 100.0 * num / den : 0.0;
-}
-
 // ##############################################
 //  Global function: calculation of the global averages every ctx.time.timestep
 // ##############################################
