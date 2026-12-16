@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include "constants.hpp"
 #include "context.hpp"
+#include "internal/lookup_tables_cache.hpp"
 
 void InitialiseOutputStreams(Context &ctx)
 {
