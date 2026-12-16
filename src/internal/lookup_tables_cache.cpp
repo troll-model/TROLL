@@ -1,4 +1,5 @@
 #include <cstring>
+#include <cstdlib>
 #include "lookup_tables.hpp"
 #include "internal/lookup_tables_cache.hpp"
 
@@ -6,9 +7,65 @@
 #include <iostream>
 #include <filesystem> // C++17 feature
 
-//! The tables depend on the input parameters, so the cache file name contains a
-//! hash of the input files and of the compile-time options that change the layout.
-// (A single fixed file name silently reused tables computed for other inputs.)
+#ifndef TROLL_VERSION
+#define TROLL_VERSION "unknown"
+#endif
+
+//! Base directory for the LUT cache, following the OS conventions (Linux/macOS/Windows)
+//! and the XDG Base Directory specification. The resolution order is:
+//!   1. $TROLL_CACHE_DIR           (explicit override, handy for testing / HPC disks)
+//!   2. $XDG_CACHE_HOME            (XDG spec; honoured on all platforms)
+//!   3. platform default:          Linux/BSD  $HOME/.cache
+//!                                 macOS      $HOME/Library/Caches
+//!                                 Windows    %LOCALAPPDATA%
+//!   4. ./.troll_cache             (last resort when HOME is unset or unwritable)
+//! The raw path is <base>/troll/<TROLL_VERSION>/; caller appends the file name.
+static std::filesystem::path LutCacheDirectory()
+{
+    // 1) explicit override
+    if (const char *dir = std::getenv("TROLL_CACHE_DIR"))
+    {
+        if (*dir)
+            return std::filesystem::path(dir);
+    }
+
+    // 2) XDG standard
+    if (const char *dir = std::getenv("XDG_CACHE_HOME"))
+    {
+        if (*dir)
+            return std::filesystem::path(dir) / "troll" / TROLL_VERSION;
+    }
+
+    // 3) platform defaults
+    std::filesystem::path base;
+#ifdef _WIN32
+    if (const char *dir = std::getenv("LOCALAPPDATA"))
+        if (*dir)
+            base = std::filesystem::path(dir);
+#else
+    if (const char *home = std::getenv("HOME"))
+    {
+        if (*home)
+        {
+#ifdef __APPLE__
+            base = std::filesystem::path(home) / "Library" / "Caches";
+#else
+            base = std::filesystem::path(home) / ".cache";
+#endif
+        }
+    }
+#endif
+    if (!base.empty())
+        return base / "troll" / TROLL_VERSION;
+
+    // 4) last resort: relative to the working directory
+    return ".troll_cache";
+}
+
+//! The tables depend on the input parameters and on the model version, so the cache
+//! file name encodes a hash of the input files and of the compile-time options that
+//! change the layout. (A single fixed file name silently reused tables computed for
+//! other inputs or another TROLL version.)
 //! @param ctx simulation context (input file names)
 static std::string LutCacheFile(const Context &ctx)
 {
@@ -30,13 +87,16 @@ static std::string LutCacheFile(const Context &ctx)
         mix(content.data(), content.size());
         mix("|", 1);
     }
-    mix("WATER", 5); // the water model is always on since 4.2.0; kept so that existing cache files stay valid
+    mix(TROLL_VERSION, sizeof(TROLL_VERSION) - 1); // sizeof-1: string literal, skip the NUL
+#ifdef WATER    
+    mix("WATER", 5);
+#endif
 #ifdef LCP_alternative
     mix("LCP", 3); // when LCP_alternative is on, the LAImax lookup table is part of the file layout
 #endif
     char name[64];
-    std::snprintf(name, sizeof(name), "./.troll_cache/lut_%016llx.bin", (unsigned long long)hash);
-    return name;
+    std::snprintf(name, sizeof(name), "lut_%016llx.bin", (unsigned long long)hash);
+    return (LutCacheDirectory() / name).string();
 }
 //! Format tag at the start of the cache file; caches without it are rejected
 static const char LUT_CACHE_MAGIC[8] = {'T', 'R', 'O', 'L', 'L', 'L', 'T', '1'}; // bump when the format changes
@@ -49,12 +109,14 @@ bool SaveLookUpTablesToCache(Context &ctx)
 {
 
     // Create the directory if it doesn't exist
-    std::filesystem::path cacheDir = ".troll_cache";
+    std::filesystem::path cacheDir = std::filesystem::path(LutCacheFile(ctx)).parent_path();
     if (!std::filesystem::exists(cacheDir))
     {
-        if (!std::filesystem::create_directory(cacheDir))
+        std::error_code ec; // do not throw on permission errors; recompute LUTs instead
+        if (!std::filesystem::create_directories(cacheDir, ec) && ec)
         {
-            std::cerr << "Failed to create directory: " << cacheDir << "\n";
+            std::cerr << "Cannot create LUT cache directory " << cacheDir << " (" << ec.message()
+                      << "); LUTs will be recomputed at every run.\n";
             return false;
         }
     }
@@ -132,13 +194,13 @@ bool SaveLookUpTablesToCache(Context &ctx)
 //! @param ctx simulation context (all model state)
 bool LoadLookUpTablesFromCache(Context &ctx)
 {
-    std::string cachePath = LutCacheFile(ctx);
-    std::filesystem::path absPath = std::filesystem::absolute(cachePath);
-    std::ifstream in(LutCacheFile(ctx), std::ios::binary);
+    const std::string cache_file = LutCacheFile(ctx);
+    std::ifstream in(cache_file, std::ios::binary);
     if (!in)
     {
         return false;
     }
+    std::cout << "Loaded LUTs from cache: " << cache_file << "\n";
 
     // 0) Format header
     char magic[sizeof(LUT_CACHE_MAGIC)];

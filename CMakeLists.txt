@@ -37,6 +37,9 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include/internal  # Internal headers
 )
 
+# Version exposed to the code: used e.g. to namespace the LUT cache per build
+target_compile_definitions(${PROJECT_NAME} PRIVATE TROLL_VERSION="${PROJECT_VERSION}")
+
 target_compile_options(${PROJECT_NAME} PRIVATE -O3 -Wall)
 
 # Compiler warnings. -Wall is always on; these options make warnings fatal (used in CI) or add stricter ones.

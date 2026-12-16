@@ -372,10 +372,6 @@ void Initialise(Context &ctx)
         InitialiseLookUpTables(ctx);
         SaveLookUpTablesToCache(ctx);
     }
-    else
-    {
-        std::cout << "Loaded LUTs from cache." << std::endl;
-    }
 #else  // CACHE_LUT
     InitialiseLookUpTables(ctx);
 #endif // CACHE_LUT
