@@ -188,18 +188,20 @@ void InitialiseLookUpTables(Context &ctx)
     ctx.lookup.iTaccuracy = 1.0 / Taccuracy;
     cout << endl
          << "Built-in maximal temperature: " << float(ctx.lookup.nbTbins) * Taccuracy << endl;
-    if (NULL == (ctx.lookup.LookUp_KmT = new float[ctx.lookup.nbTbins]))
+    // Zero-initialised ([...](): value-init): the filling loops below start at bin 1,
+    // so bin 0 would otherwise stay uninitialised and make cache files non bit-identical
+    if (NULL == (ctx.lookup.LookUp_KmT = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_KmT" << endl;
-    if (NULL == (ctx.lookup.LookUp_GammaT = new float[ctx.lookup.nbTbins]))
+    if (NULL == (ctx.lookup.LookUp_GammaT = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_GammaT" << endl;
-    if (NULL == (ctx.lookup.LookUp_VcmaxT = new float[ctx.lookup.nbTbins]))
+    if (NULL == (ctx.lookup.LookUp_VcmaxT = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_VcmaxT" << endl;
-    if (NULL == (ctx.lookup.LookUp_JmaxT = new float[ctx.lookup.nbTbins]))
+    if (NULL == (ctx.lookup.LookUp_JmaxT = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_JmaxT" << endl;
     // if(NULL==(LookUp_Rday=new float[ctx.lookup.nbTbins])) cerr<<"!!! Mem_Alloc LookUp_Rday" << endl; //newIM: no redundancy anymore between LookUp_Rday and LookUP_Rnight
-    if (NULL == (ctx.lookup.LookUp_Rleaf = new float[ctx.lookup.nbTbins]))
+    if (NULL == (ctx.lookup.LookUp_Rleaf = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_Rleaf" << endl; // newIM: no redundancy anymore between LookUp_Rday and LookUP_Rnight
-    if (NULL == (ctx.lookup.LookUp_Rstem = new float[ctx.lookup.nbTbins]))
+    if (NULL == (ctx.lookup.LookUp_Rstem = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_Rstem" << endl;
     // if(NULL==(LookUp_Rnight=new float[ctx.lookup.nbTbins])) cerr<<"!!! Mem_Alloc LookUp_Rnight" << endl; //newIM: no redundancy anymore between LookUp_Rday and LookUP_Rnight
 #ifdef WATER
@@ -211,13 +213,13 @@ void InitialiseLookUpTables(Context &ctx)
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_INLR" << endl;
     for (int i = 1; i < ctx.lookup.nbTbins; i++)
     {
-        if (NULL == (ctx.lookup.LookUp_INLR[i] = new float[ctx.lookup.nbVPDbins]))
+        if (NULL == (ctx.lookup.LookUp_INLR[i] = new float[ctx.lookup.nbVPDbins]())) // () : zero-init so v=0 bins (never written by the loop starting at v=1) are deterministic
             cerr << "!!! Mem_Alloc ctx.lookup.LookUp_INLR" << endl;
     }
     // if(NULL==(LookUp_ESAT=new float[ctx.lookup.nbTbins])) cerr<<"!!! Mem_Alloc LookUp_ESAT" << endl;
-    if (NULL == (ctx.lookup.LookUp_SLOPE = new float[ctx.lookup.nbTbins]))
+    if (NULL == (ctx.lookup.LookUp_SLOPE = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_SLOPE" << endl;
-    if (NULL == (ctx.lookup.LookUp_GRADN = new float[ctx.lookup.nbTbins]))
+    if (NULL == (ctx.lookup.LookUp_GRADN = new float[ctx.lookup.nbTbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_GRADN" << endl;
     float ESAT0 = 0.61121;
 #endif
@@ -273,7 +275,7 @@ void InitialiseLookUpTables(Context &ctx)
     ctx.lookup.nbHbins = 2000;
     float Haccuracy = 0.01;
     ctx.lookup.iHaccuracy = 1.0 / Haccuracy;
-    if (NULL == (ctx.lookup.LookUp_Wind = new float[ctx.lookup.nbHbins]))
+    if (NULL == (ctx.lookup.LookUp_Wind = new float[ctx.lookup.nbHbins]()))
         cerr << "!!! Mem_Alloc ctx.lookup.LookUp_Wind" << endl;
 
     for (int i = 1; i < ctx.lookup.nbHbins; i++)
