@@ -19,7 +19,7 @@
 //!                                 macOS      $HOME/Library/Caches
 //!                                 Windows    %LOCALAPPDATA%
 //!   4. ./.troll_cache             (last resort when HOME is unset or unwritable)
-//! The raw path is <base>/troll/<TROLL_VERSION>/; caller appends the file name.
+//! The raw path is `<base>/troll/<TROLL_VERSION>`; caller appends the file name.
 static std::filesystem::path LutCacheDirectory()
 {
     // 1) explicit override
