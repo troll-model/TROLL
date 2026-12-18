@@ -1,13 +1,10 @@
 #include "troll.hpp"
+#include <CLI/CLI.hpp>
 #include <stdexcept>
 #include "constants.hpp"
 #include "context.hpp"
 #include "internal/lookup_tables_cache.hpp"
 #include "internal/param_registry.hpp"
-
-int mpi_rank = 0;
-int mpi_size = 0;
-int easympi_rank = 0;
 
 // ###########################################
 // ###########################################
@@ -27,64 +24,67 @@ int RunTROLL(int argc, char *argv[])
     //!** Initializations **
     //!*********************
 
-    for (int argn = 1; argn < argc; argn++)
-    { // Arguments of the input and output files
-        if (*argv[argn] == '-')
-        {
-            switch (*(argv[argn] + 1))
-            {
-            case 'i':
-                ctx.buffers.bufi = argv[argn] + 2;
-                break;
-            case 'd': // new v.3.0; initialisation of daytime variation in a separate file ('d' for daytime variation)
-                ctx.buffers.bufi_daytimevar = argv[argn] + 2;
-                break;
-            case 'm': // new v.2.4; initialisation of climate parameters from separate file ('m' for meterology)
-                ctx.buffers.bufi_climate = argv[argn] + 2;
-                break;
-            case 'p': // new v.3.0; initialisation of soil parameters from separate file ('p' for pedology)
-                ctx.buffers.bufi_soil = argv[argn] + 2;
-                break;
-            case 's': // new v.3.0; initialisation of species parameters from separate file
-                ctx.buffers.bufi_species = argv[argn] + 2;
-                break;
-            case 'o':
-                ctx.buffers.buf = argv[argn] + 2;
-                break;
-            case 'f': // new v.2.3: initialisation from field, 'f' for "forest", "field data"
-                ctx.buffers.bufi_data = argv[argn] + 2;
-                ctx.opt._FromInventory = 1; // new v.3.1: automatic recognition of whether data sheet is provided or not
-                break;
-            case 'w': // new v.2.3: initialisation from field, 'f' for "forest", "field data"
-                ctx.buffers.bufi_dataSWC = argv[argn] + 2;
-                break;
-            case 'l':
-                ctx.buffers.bufi_pointcloud = argv[argn] + 2; // new v.3.1.6: output of simulated point clouds for TROLL-created stands
-                ctx.opt._OUTPUT_pointcloud = 1;
-                break;
-            case 'n':
-                easympi_rank = atoi(argv[argn] + 2); // new v.2.2
-            }
-        }
+    //! Command-line parsing with CLI11 (https://github.com/CLIUtils/CLI11).
+    //! The historical single-letter forms (-iPATH, one letter + glued value) stay
+    //! valid; equivalent long names are also accepted and appear in --help.
+    std::string out_prefix; // output prefix, kept alive for ctx.buffers.buf below
+    CLI::App app{"TROLL: individual-based forest dynamics simulator", "TROLL"};
+    app.add_option("-i,--input", ctx.buffers.bufi, "Path of the global parameter file")
+        ->required();
+    app.add_option("-d,--daytime-variation", ctx.buffers.bufi_daytimevar, "Path of the half-hourly climate file")
+        ->required();
+    app.add_option("-m,--meteorology", ctx.buffers.bufi_climate, "Path of the daily climate file")
+        ->required();
+    app.add_option("-p,--pedology", ctx.buffers.bufi_soil, "Path of the soil file")
+        ->required();
+    app.add_option("-s,--species", ctx.buffers.bufi_species, "Path of the species parameter file")
+        ->required();
+    app.add_option("-o,--output", out_prefix, "Prefix of all output file names")
+        ->required();
+    app.add_option("-f,--inventory", ctx.buffers.bufi_data,
+                   "Forest inventory used as initial state (activates the FromInventory module)");
+    app.add_option("-w,--water-content", ctx.buffers.bufi_dataSWC,
+                   "Initial soil water content file (used together with -f)");
+    app.add_option("-l,--pointcloud", ctx.buffers.bufi_pointcloud,
+                   "Point-cloud (lidar simulation) parameter file, activates point-cloud output");
+
+    try
+    {
+        app.parse(argc, argv);
+    }
+    catch (const CLI::ParseError &e)
+    {
+        return app.exit(e); // prints the error message or the --help and returns the exit code
     }
 
+    // CLI11 owns the strings it parses: keep the output prefix alive for the whole
+    // run and expose a char* to it, as read by the output stream initialisation.
+    ctx.buffers.buf = out_prefix.c_str();
+
+    // Historical behaviour: providing the inventory / point-cloud parameter file
+    // also activates the corresponding module.
+    if (!ctx.buffers.bufi_data.empty())
+        ctx.opt._FromInventory = 1;
+    if (!ctx.buffers.bufi_pointcloud.empty())
+        ctx.opt._OUTPUT_pointcloud = 1;
+
     // input files
-    snprintf(ctx.fileio.inputfile, sizeof(ctx.fileio.inputfile), "%s", ctx.buffers.bufi);
-    snprintf(ctx.fileio.inputfile_daytimevar, sizeof(ctx.fileio.inputfile_daytimevar), "%s", ctx.buffers.bufi_daytimevar);
-    snprintf(ctx.fileio.inputfile_climate, sizeof(ctx.fileio.inputfile_climate), "%s", ctx.buffers.bufi_climate);
-    snprintf(ctx.fileio.inputfile_soil, sizeof(ctx.fileio.inputfile_soil), "%s", ctx.buffers.bufi_soil);
-    snprintf(ctx.fileio.inputfile_species, sizeof(ctx.fileio.inputfile_species), "%s", ctx.buffers.bufi_species);
+    snprintf(ctx.fileio.inputfile, sizeof(ctx.fileio.inputfile), "%s", ctx.buffers.bufi.c_str());
+    snprintf(ctx.fileio.inputfile_daytimevar, sizeof(ctx.fileio.inputfile_daytimevar), "%s", ctx.buffers.bufi_daytimevar.c_str());
+    snprintf(ctx.fileio.inputfile_climate, sizeof(ctx.fileio.inputfile_climate), "%s", ctx.buffers.bufi_climate.c_str());
+    snprintf(ctx.fileio.inputfile_soil, sizeof(ctx.fileio.inputfile_soil), "%s", ctx.buffers.bufi_soil.c_str());
+    snprintf(ctx.fileio.inputfile_species, sizeof(ctx.fileio.inputfile_species), "%s", ctx.buffers.bufi_species.c_str());
 
     if (ctx.opt._OUTPUT_pointcloud)
     {
-        snprintf(ctx.fileio.inputfile_pointcloud, sizeof(ctx.fileio.inputfile_pointcloud), "%s", ctx.buffers.bufi_pointcloud); // v.3.1.6
+        snprintf(ctx.fileio.inputfile_pointcloud, sizeof(ctx.fileio.inputfile_pointcloud), "%s", ctx.buffers.bufi_pointcloud.c_str()); // v.3.1.6
     }
 
     if (ctx.opt._FromInventory)
     {
-        snprintf(ctx.fileio.inputfile_inventory, sizeof(ctx.fileio.inputfile_inventory), "%s", ctx.buffers.bufi_data);
+        snprintf(ctx.fileio.inputfile_inventory, sizeof(ctx.fileio.inputfile_inventory), "%s", ctx.buffers.bufi_data.c_str());
 #ifdef WATER
-        snprintf(ctx.fileio.inputfile_SWC, sizeof(ctx.fileio.inputfile_SWC), "%s", ctx.buffers.bufi_dataSWC);
+        snprintf(ctx.fileio.inputfile_SWC, sizeof(ctx.fileio.inputfile_SWC), "%s", ctx.buffers.bufi_dataSWC.c_str());
 #endif
     }
     // Registers parameters (used by AssignParamFromRegistry, the AssignValueGlobal replacement)

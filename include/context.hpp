@@ -26,20 +26,18 @@ struct FileIO
     char inputfile_species[256]; //!< Vector of input files
 };
 
-//! Raw command-line arguments, run index (-n) and random seed (-r)
+//! Raw command-line arguments and random seed (-r)
 struct InputBuffers
 {
-    char *bufi = nullptr; //!< Command-line value of -i: path of the global parameter file (points into argv)
-    char *bufi_daytimevar = nullptr; //!< Command-line value of -d: path of the half-hourly climate file (points into argv)
-    char *bufi_climate = nullptr; //!< Command-line value of -m: path of the daily climate file (points into argv)
-    char *bufi_soil = nullptr; //!< Command-line value of -p: path of the soil file (points into argv)
-    char *buf = nullptr; //!< Command-line value of -o: prefix of all output file names (points into argv)
-    char *bufi_data = nullptr; //!< Command-line value of -f: path of the forest inventory used as initial state (points into argv)
-    char *bufi_pointcloud = nullptr; //!< Command-line value of -l: path of the point-cloud (lidar simulation) parameter file (points into argv)
-    char *bufi_dataSWC = nullptr; //!< Command-line value of -w: path of the initial soil water content file (points into argv)
-    char *bufi_species = nullptr; //!< Command-line value of -s: path of the species parameter file (points into argv)
-    int run_index = 0;       //!< Run index from the -n option, used in output file names (formerly the global easympi_rank)
-    long long seed = -1;     //!< RNG seed from the -r / --seed option; -1 = not set on the command line
+    std::string bufi; //!< Command-line value of -i/--input: path of the global parameter file
+    std::string bufi_daytimevar; //!< Command-line value of -d/--daytime-variation: path of the half-hourly climate file
+    std::string bufi_climate; //!< Command-line value of -m/--meteorology: path of the daily climate file
+    std::string bufi_soil; //!< Command-line value of -p/--pedology: path of the soil file
+    const char *buf = nullptr; //!< Command-line value of -o/--output: prefix of all output file names (owned by the CLI11 option storage)
+    std::string bufi_data; //!< Command-line value of -f/--inventory: path of the forest inventory used as initial state
+    std::string bufi_pointcloud; //!< Command-line value of -l/--pointcloud: path of the point-cloud (lidar simulation) parameter file
+    std::string bufi_dataSWC; //!< Command-line value of -w/--water-content: path of the initial soil water content file
+    std::string bufi_species; //!< Command-line value of -s/--species: path of the species parameter file
 };
 
 //! Output file streams

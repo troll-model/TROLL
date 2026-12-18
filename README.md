@@ -60,7 +60,7 @@ The following command line can be used to run the code:
 ./build/TROLL -i./example/global_inputs.txt -s./example/species.txt -m./example/daily_climate.txt -d./example/halfhourly_climate.txt -p./example/soil.txt -o./TROLLv4_test
 ```
 
-Optional arguments: `-f<file>` and `-w<file>` initialise the forest and soil water from an inventory (e.g. the `_final_pattern.txt` and `_final_SWC3D.txt` outputs of a previous run), `-n<index>` sets the run index used in output file names, and `-r<seed>` (or `--seed=<seed>`) sets the random seed. Without `-r`, the seed is 1 if `_NONRANDOM` is 1 in the global inputs and time-based otherwise. The seed actually used is written to the `_info.txt` output so every run can be reproduced.
+Each option exists as a short (`-i`) and a long (`--input`) form, values can be glued (`-i<file>`) or separated (`--input <file>`), and `./build/TROLL --help` lists every option. Required options are `-i/--input`, `-s/--species`, `-m/--meteorology`, `-d/--daytime-variation`, `-p/--pedology` and `-o/--output`. Optional arguments: `-f <file>` / `--inventory <file>` and `-w <file>` / `--water-content <file>` initialise the forest and soil water from an inventory (e.g. the `_final_pattern.txt` and `_final_SWC3D.txt` outputs of a previous run), and `-l <file>` / `--pointcloud <file>` activates the point-cloud (lidar simulation) output.
 
 ## Alternative
 
