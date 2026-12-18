@@ -1,16 +1,17 @@
 # TROLL input files
 
-TROLL reads five input files, given on the command line, plus two optional ones:
+TROLL reads five input files, given on the command line, plus three optional ones. Run your TROLL executable with `--help` for the full list of options. Each option has a short form (shown below) and a long form in parentheses:
 
 | Option | File | Content |
 | --- | --- | --- |
-| `-i` | global parameters | grid, simulation length, physiology and allometry parameters, options |
-| `-s` | species parameters | one row per species: traits and allometric parameters |
-| `-m` | daily climate | one row per day |
-| `-d` | half-hourly climate | one row per daytime half-hour |
-| `-p` | soil | one row per soil layer |
-| `-f` (optional) | forest inventory | initial forest, e.g. the `final_pattern.txt` output of a previous run |
-| `-w` (optional) | soil water content | initial soil water, e.g. the `final_SWC3D.txt` output of a previous run |
+| `-i` (`--input`) | global parameters | grid, simulation length, physiology and allometry parameters, options |
+| `-s` (`--species`) | species parameters | one row per species: traits and allometric parameters |
+| `-m` (`--meteorology`) | daily climate | one row per day |
+| `-d` (`--daytime-variation`) | half-hourly climate | one row per daytime half-hour |
+| `-p` (`--pedology`) | soil | one row per soil layer |
+| `-f` (`--inventory`, optional) | forest inventory | initial forest, e.g. the `final_pattern.txt` output of a previous run |
+| `-w` (`--water-content`, optional) | soil water content | initial soil water, e.g. the `final_SWC3D.txt` output of a previous run |
+| `-l` (`--pointcloud`, optional) | point-cloud parameters | parameters for the simplified ALS/lidar output (see `ReadInputPointcloud` in the code) |
 
 Units were established by cross-checking three sources: the code that reads and uses each
 value, the GMD papers (Maréchaux et al. 2025, Part 1; Schmitt et al. 2025, Part 2), and the

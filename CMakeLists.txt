@@ -1,4 +1,5 @@
-cmake_minimum_required(VERSION 3.13)
+# 3.14 required by the CLI11 subproject (command-line parsing, see below)
+cmake_minimum_required(VERSION 3.14)
 
 project(TROLL VERSION 4.1.0 LANGUAGES C CXX)
 
@@ -7,14 +8,29 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 MESSAGE(STATUS "CXX compiler ${CMAKE_CXX_COMPILER}")
 
 # --- Build target ---
-# Find GSL package
+
+# GSL package
 find_package(GSL REQUIRED)
 if(NOT ${GSL_FOUND})
     MESSAGE(FATAL_ERROR "The GSL library was not found")
 endif()
-MESSAGE(STATUS "GSL found")
-MESSAGE(STATUS "   - version ${GSL_VERSION}")
-MESSAGE(STATUS "   - included files located in ${GSL_INCLUDE_DIRS}")
+MESSAGE(STATUS "GSL found, version ${GSL_VERSION} in ${GSL_INCLUDE_DIRS}")
+
+# --- Command-line parsing: CLI11 (https://github.com/CLIUtils/CLI11) ---
+# Header-only C++ library, fetched at configure time (needs git and network on
+# the first configure, then cached in the build dir). Version pinned for
+# reproducibility: v2.7.2.
+include(FetchContent)
+FetchContent_Declare(cli11
+    GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
+#   TAG v2.7.2 == COMMIT cbd58a3
+    GIT_TAG cbd58a3
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(cli11)
+if(cli11_POPULATED) # TRUE once CLI11 is downloaded and built (see _deps/cli11-src / _deps/cli11-build)
+    message(STATUS "CLI11 ready: sources in ${cli11_SOURCE_DIR}, build in ${cli11_BINARY_DIR}")
+endif()
 
 
 add_executable(${PROJECT_NAME}
@@ -52,7 +68,7 @@ option(TROLL_EXTRA_WARNINGS "Enable stricter, advisory warnings (-Wextra -Wshado
 if(TROLL_EXTRA_WARNINGS)
     target_compile_options(${PROJECT_NAME} PRIVATE -Wextra -Wshadow -Wconversion)
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE GSL::gsl GSL::gslcblas)
+target_link_libraries(${PROJECT_NAME} PRIVATE GSL::gsl GSL::gslcblas CLI11::CLI11)
 
 # Optional: build with AddressSanitizer and UndefinedBehaviorSanitizer to detect memory errors and leaks
 # (slow; for testing only). Usage: cmake -S . -B build-asan -DTROLL_SANITIZE=ON
