@@ -2,4 +2,5 @@ git.log
 build/*
 .vscode
 sanity/inputs/*
+.troll_cache/   # fallback LUT cache directory (when HOME/XDG_CACHE_HOME unavailable)
 .DS_Store

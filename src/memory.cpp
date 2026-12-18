@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include "constants.hpp"
 #include "context.hpp"
+#include "internal/lookup_tables_cache.hpp"
 
 void InitialiseOutputStreams(Context &ctx)
 {
@@ -370,10 +371,6 @@ void Initialise(Context &ctx)
         std::cout << "LUT cache missing → computing LUTs..." << std::endl;
         InitialiseLookUpTables(ctx);
         SaveLookUpTablesToCache(ctx);
-    }
-    else
-    {
-        std::cout << "Loaded LUTs from cache." << std::endl;
     }
 #else  // CACHE_LUT
     InitialiseLookUpTables(ctx);
