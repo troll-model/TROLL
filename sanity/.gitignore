@@ -3,6 +3,7 @@
 # ... but these files and folders.
 !.gitignore
 !check.sh
+!lutcache.sh
 !compare.py
 !README.md
 !fixtures/

@@ -63,9 +63,10 @@ if(TROLL_SANITIZE)
 endif()
 
 # --- Regression tests (see sanity/README.md) ---
-# make check            example + stand, bitwise against sanity/golden (the CI test)
+# make check            example + stand, bitwise against sanity/golden, then the LUT cache test (the CI test)
 # make check-example    example from bare ground, 100 days, bitwise
 # make check-stand      established 1 ha stand, 365 days, bitwise
+# make check-lut        LUT cache: bit-identical cache wherever TROLL_CACHE_DIR points, input invalidation
 # make check-tolerance  both cases, stand-level files, rtol 1e-4 / atol 1e-6 (macOS, other compilers)
 # make golden           regenerate sanity/golden from this build (only in PRs that change results on purpose)
 set(TROLL_CHECK ${CMAKE_SOURCE_DIR}/sanity/check.sh --troll $<TARGET_FILE:${PROJECT_NAME}>)
@@ -76,11 +77,16 @@ foreach(c example stand)
         DEPENDS ${PROJECT_NAME} USES_TERMINAL
         COMMENT "Regression test, case ${c} (bitwise)")
 endforeach()
+add_custom_target(check-lut
+    COMMAND ${CMAKE_SOURCE_DIR}/sanity/lutcache.sh --troll $<TARGET_FILE:${PROJECT_NAME}>
+    DEPENDS ${PROJECT_NAME} USES_TERMINAL
+    COMMENT "LUT cache test (bit-identical caches, input invalidation)")
 add_custom_target(check
     COMMAND ${TROLL_CHECK} --case example
     COMMAND ${TROLL_CHECK} --case stand
+    COMMAND ${CMAKE_SOURCE_DIR}/sanity/lutcache.sh --troll $<TARGET_FILE:${PROJECT_NAME}>
     DEPENDS ${PROJECT_NAME} USES_TERMINAL
-    COMMENT "Regression tests (bitwise)")
+    COMMENT "Regression tests (bitwise) + LUT cache test")
 add_custom_target(check-tolerance
     COMMAND ${TROLL_CHECK} --case example --mode tolerance
     COMMAND ${TROLL_CHECK} --case stand --mode tolerance

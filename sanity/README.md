@@ -8,6 +8,7 @@ For developers. These tests check that a change meant to leave results unchanged
 | --- | --- | --- |
 | `example` | `example/` configuration from bare ground, 200 × 200 m, 100 days | ~1 min |
 | `stand` | established 1 ha stand restarted from an inventory (`fixtures/stand_1ha`, 712 trees ≥ 10 cm dbh, 88 t/ha AGB), `example/` parameters and climate, 365 days | ~1 min |
+| `lut` | LUT cache reproducibility: bit-identical cache file wherever `TROLL_CACHE_DIR` points, cache reload instead of recomputation, invalidation when `Cair` changes (five 1-day runs) | ~1 min |
 
 The stand fixture comes from a 15-year run of the example configuration, made with the code of `archive/unreviewed-2026-11` (commit a68ea0e); `dev` reads it as it is. Its parameter values are those of `example/global_inputs.txt` (only `cols`, `rows` and `nbiter` are changed by the script). Testing adult trees matters: crown, hydraulics and mortality code are barely exercised by a 100-day run from bare ground.
 
@@ -18,19 +19,31 @@ The stand fixture comes from a 15-year run of the example configuration, made wi
 
 Tree-level files (patterns, `state_*`, `LAI`) are only compared bitwise: with FMA they differ by up to 1e-2 even when the stand is the same.
 
+## LUT cache test
+
+`make check-lut` (also run by `make check`) checks the reproducibility of the Look-Up-Table cache (`src/internal/lookup_tables_cache.cpp`, enabled by `CACHE_LUT` in `include/troll_defines.hpp`):
+
+- a 1-day run computes the LUTs and writes a cache file in `$TROLL_CACHE_DIR` (the file name is a hash of the inputs + version, not of the directory);
+- a second identical run must *load* the LUTs from the cache instead of recomputing them;
+- the same run with **another** `$TROLL_CACHE_DIR` must produce the **same file name** and a **bit-identical** cache file (LUT arrays are value-initialised, so the file no longer depends on heap memory);
+- changing one input (`Cair` 375 → 370) must change both the file name and the content.
+
+Inputs are `sed`-derived copies of `example/global_inputs.txt` (1 day, `_NONRANDOM` kept) — originals are never modified. The cache directories live under `build/sanity_runs/lut/`, so nothing is written to the user's OS cache (`~/.cache/troll/...`). Run it with `sanity/lutcache.sh --troll build/TROLL --help` for the options.
+
 ## Usage
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 cd build
-make check            # both cases, bitwise (same as make test)
-make check-example    # one case
+make check            # both cases (bitwise) + LUT cache test (same as make test)
+make check-example    # one regression case
 make check-stand
+make check-lut        # LUT cache only (bit-identical caches, input invalidation)
 make check-tolerance  # on macOS / other compilers
 ```
 
-Outputs of the last test are kept in `build/sanity_runs/<case>/`. The script can also be called directly, e.g. `sanity/check.sh --troll build/TROLL --case stand --mode tolerance --rtol 1e-3`.
+Outputs of the last test are kept in `build/sanity_runs/<case>/`. The scripts can also be called directly, e.g. `sanity/check.sh --troll build/TROLL --case stand --mode tolerance --rtol 1e-3` or `sanity/lutcache.sh --troll build/TROLL`.
 
 When the bitwise test fails, the script lists the differing files and prints the size of the differences in the stand-level files, to tell a last-digit difference from a real change.
 
@@ -50,6 +63,7 @@ The references must match the CI runner bit for bit. They were generated on Ubun
 ## Files
 
 - `check.sh` – runs a case and compares it with its reference (`--help` for options)
+- `lutcache.sh` – LUT cache checks: bit-identical caches wherever `TROLL_CACHE_DIR` points, and invalidation when an input changes (`--help` for options)
 - `compare.py` – line-by-line comparison of two output folders, exact or with tolerances
 - `fixtures/stand_1ha/` – inventory (`forest.txt.gz`) and soil water (`SWC3D.txt`) of the established stand
 - `golden/<case>_n<days>/` – checksums of all outputs, full copies of files up to 128 KB, and how they were produced
